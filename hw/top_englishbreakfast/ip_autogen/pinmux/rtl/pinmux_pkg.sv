@@ -153,6 +153,335 @@ package pinmux_pkg;
     38'h3fffffffff  //  0: IOA0
   };
 
+  // Width of the MIO_PERIPH_INSEL and MIO_OUTSEL fields.
+  parameter int MioInselWidth  = $clog2(NMioPads + 2);
+  parameter int MioOutselWidth = $clog2(NMioPeriphOut + 3);
+
+  // Select values of the constant options used for unused index values.
+  parameter int unsigned MioInselConst0 = 0;
+  parameter int unsigned MioOutselHighZ = 2;
+
+  // Reset values of the MIO_PERIPH_INSEL CSRs. LSB corresponds to lowest index.
+  parameter logic [NMioPeriphIn-1:0][MioInselWidth-1:0] MioPeriphInselResval = {
+    6'd0, // 37: usbdev_sense
+    6'd0, // 36: flash_ctrl_tdi
+    6'd0, // 35: flash_ctrl_tms
+    6'd0, // 34: flash_ctrl_tck
+    6'd0, // 33: uart1_rx
+    6'd0, // 32: uart0_rx
+    6'd0, // 31: gpio0_gpio[31]
+    6'd0, // 30: gpio0_gpio[30]
+    6'd0, // 29: gpio0_gpio[29]
+    6'd0, // 28: gpio0_gpio[28]
+    6'd0, // 27: gpio0_gpio[27]
+    6'd0, // 26: gpio0_gpio[26]
+    6'd0, // 25: gpio0_gpio[25]
+    6'd0, // 24: gpio0_gpio[24]
+    6'd0, // 23: gpio0_gpio[23]
+    6'd0, // 22: gpio0_gpio[22]
+    6'd0, // 21: gpio0_gpio[21]
+    6'd0, // 20: gpio0_gpio[20]
+    6'd0, // 19: gpio0_gpio[19]
+    6'd0, // 18: gpio0_gpio[18]
+    6'd0, // 17: gpio0_gpio[17]
+    6'd0, // 16: gpio0_gpio[16]
+    6'd0, // 15: gpio0_gpio[15]
+    6'd0, // 14: gpio0_gpio[14]
+    6'd0, // 13: gpio0_gpio[13]
+    6'd0, // 12: gpio0_gpio[12]
+    6'd0, // 11: gpio0_gpio[11]
+    6'd0, // 10: gpio0_gpio[10]
+    6'd0, //  9: gpio0_gpio[9]
+    6'd0, //  8: gpio0_gpio[8]
+    6'd0, //  7: gpio0_gpio[7]
+    6'd0, //  6: gpio0_gpio[6]
+    6'd0, //  5: gpio0_gpio[5]
+    6'd0, //  4: gpio0_gpio[4]
+    6'd0, //  3: gpio0_gpio[3]
+    6'd0, //  2: gpio0_gpio[2]
+    6'd0, //  1: gpio0_gpio[1]
+    6'd0  //  0: gpio0_gpio[0]
+  };
+
+  // Reset values of the MIO_OUTSEL CSRs. LSB corresponds to lowest index.
+  parameter logic [NMioPads-1:0][MioOutselWidth-1:0] MioOutselResval = {
+    6'd2, // 46: IOR13
+    6'd2, // 45: IOR12
+    6'd2, // 44: IOR11
+    6'd2, // 43: IOR10
+    6'd2, // 42: IOR7
+    6'd2, // 41: IOR6
+    6'd2, // 40: IOR5
+    6'd2, // 39: IOR4
+    6'd2, // 38: IOR3
+    6'd2, // 37: IOR2
+    6'd2, // 36: IOR1
+    6'd2, // 35: IOR0
+    6'd2, // 34: IOC12
+    6'd2, // 33: IOC11
+    6'd2, // 32: IOC10
+    6'd2, // 31: IOC9
+    6'd2, // 30: IOC8
+    6'd2, // 29: IOC7
+    6'd2, // 28: IOC6
+    6'd2, // 27: IOC5
+    6'd2, // 26: IOC4
+    6'd2, // 25: IOC3
+    6'd2, // 24: IOC2
+    6'd2, // 23: IOC1
+    6'd2, // 22: IOC0
+    6'd2, // 21: IOB12
+    6'd2, // 20: IOB11
+    6'd2, // 19: IOB10
+    6'd2, // 18: IOB9
+    6'd2, // 17: IOB8
+    6'd2, // 16: IOB7
+    6'd2, // 15: IOB6
+    6'd2, // 14: IOB5
+    6'd2, // 13: IOB4
+    6'd2, // 12: IOB3
+    6'd2, // 11: IOB2
+    6'd2, // 10: IOB1
+    6'd2, //  9: IOB0
+    6'd2, //  8: IOA8
+    6'd2, //  7: IOA7
+    6'd2, //  6: IOA6
+    6'd2, //  5: IOA5
+    6'd2, //  4: IOA4
+    6'd2, //  3: IOA3
+    6'd2, //  2: IOA2
+    6'd2, //  1: IOA1
+    6'd2  //  0: IOA0
+  };
+
+  // The select CSRs are external and the primary partition only stores the legal values, as an
+  // index into the legal values of each select (bit positions set in MioPeriphInselLegal and
+  // MioOutselLegal, counted from the LSB). The selects muxed in the secondary partition are
+  // forwarded as these indices through p2s_t, packed into one vector each.
+  // Index width of each MIO_PERIPH_INSEL select. LSB corresponds to lowest index.
+  parameter logic [NMioPeriphIn-1:0][31:0] MioPeriphInselIdxWidth = {
+    32'd6, // 37: usbdev_sense
+    32'd6, // 36: flash_ctrl_tdi
+    32'd6, // 35: flash_ctrl_tms
+    32'd6, // 34: flash_ctrl_tck
+    32'd6, // 33: uart1_rx
+    32'd6, // 32: uart0_rx
+    32'd6, // 31: gpio0_gpio[31]
+    32'd6, // 30: gpio0_gpio[30]
+    32'd6, // 29: gpio0_gpio[29]
+    32'd6, // 28: gpio0_gpio[28]
+    32'd6, // 27: gpio0_gpio[27]
+    32'd6, // 26: gpio0_gpio[26]
+    32'd6, // 25: gpio0_gpio[25]
+    32'd6, // 24: gpio0_gpio[24]
+    32'd6, // 23: gpio0_gpio[23]
+    32'd6, // 22: gpio0_gpio[22]
+    32'd6, // 21: gpio0_gpio[21]
+    32'd6, // 20: gpio0_gpio[20]
+    32'd6, // 19: gpio0_gpio[19]
+    32'd6, // 18: gpio0_gpio[18]
+    32'd6, // 17: gpio0_gpio[17]
+    32'd6, // 16: gpio0_gpio[16]
+    32'd6, // 15: gpio0_gpio[15]
+    32'd6, // 14: gpio0_gpio[14]
+    32'd6, // 13: gpio0_gpio[13]
+    32'd6, // 12: gpio0_gpio[12]
+    32'd6, // 11: gpio0_gpio[11]
+    32'd6, // 10: gpio0_gpio[10]
+    32'd6, //  9: gpio0_gpio[9]
+    32'd6, //  8: gpio0_gpio[8]
+    32'd6, //  7: gpio0_gpio[7]
+    32'd6, //  6: gpio0_gpio[6]
+    32'd6, //  5: gpio0_gpio[5]
+    32'd6, //  4: gpio0_gpio[4]
+    32'd6, //  3: gpio0_gpio[3]
+    32'd6, //  2: gpio0_gpio[2]
+    32'd6, //  1: gpio0_gpio[1]
+    32'd6  //  0: gpio0_gpio[0]
+  };
+
+  // Offset of each MIO_PERIPH_INSEL index in p2s_t.mio_periph_insel_idx. Only valid for the
+  // peripheral inputs muxed in the secondary partition. LSB corresponds to lowest index.
+  parameter logic [NMioPeriphIn-1:0][31:0] MioPeriphInselIdxOffset = {
+    32'd0, // 37: usbdev_sense
+    32'd0, // 36: flash_ctrl_tdi
+    32'd0, // 35: flash_ctrl_tms
+    32'd0, // 34: flash_ctrl_tck
+    32'd0, // 33: uart1_rx
+    32'd0, // 32: uart0_rx
+    32'd0, // 31: gpio0_gpio[31]
+    32'd0, // 30: gpio0_gpio[30]
+    32'd0, // 29: gpio0_gpio[29]
+    32'd0, // 28: gpio0_gpio[28]
+    32'd0, // 27: gpio0_gpio[27]
+    32'd0, // 26: gpio0_gpio[26]
+    32'd0, // 25: gpio0_gpio[25]
+    32'd0, // 24: gpio0_gpio[24]
+    32'd0, // 23: gpio0_gpio[23]
+    32'd0, // 22: gpio0_gpio[22]
+    32'd0, // 21: gpio0_gpio[21]
+    32'd0, // 20: gpio0_gpio[20]
+    32'd0, // 19: gpio0_gpio[19]
+    32'd0, // 18: gpio0_gpio[18]
+    32'd0, // 17: gpio0_gpio[17]
+    32'd0, // 16: gpio0_gpio[16]
+    32'd0, // 15: gpio0_gpio[15]
+    32'd0, // 14: gpio0_gpio[14]
+    32'd0, // 13: gpio0_gpio[13]
+    32'd0, // 12: gpio0_gpio[12]
+    32'd0, // 11: gpio0_gpio[11]
+    32'd0, // 10: gpio0_gpio[10]
+    32'd0, //  9: gpio0_gpio[9]
+    32'd0, //  8: gpio0_gpio[8]
+    32'd0, //  7: gpio0_gpio[7]
+    32'd0, //  6: gpio0_gpio[6]
+    32'd0, //  5: gpio0_gpio[5]
+    32'd0, //  4: gpio0_gpio[4]
+    32'd0, //  3: gpio0_gpio[3]
+    32'd0, //  2: gpio0_gpio[2]
+    32'd0, //  1: gpio0_gpio[1]
+    32'd0  //  0: gpio0_gpio[0]
+  };
+
+  // Index width of each MIO_OUTSEL select. LSB corresponds to lowest index.
+  parameter logic [NMioPads-1:0][31:0] MioOutselIdxWidth = {
+    32'd6, // 46: IOR13
+    32'd6, // 45: IOR12
+    32'd6, // 44: IOR11
+    32'd6, // 43: IOR10
+    32'd6, // 42: IOR7
+    32'd6, // 41: IOR6
+    32'd6, // 40: IOR5
+    32'd6, // 39: IOR4
+    32'd6, // 38: IOR3
+    32'd6, // 37: IOR2
+    32'd6, // 36: IOR1
+    32'd6, // 35: IOR0
+    32'd6, // 34: IOC12
+    32'd6, // 33: IOC11
+    32'd6, // 32: IOC10
+    32'd6, // 31: IOC9
+    32'd6, // 30: IOC8
+    32'd6, // 29: IOC7
+    32'd6, // 28: IOC6
+    32'd6, // 27: IOC5
+    32'd6, // 26: IOC4
+    32'd6, // 25: IOC3
+    32'd6, // 24: IOC2
+    32'd6, // 23: IOC1
+    32'd6, // 22: IOC0
+    32'd6, // 21: IOB12
+    32'd6, // 20: IOB11
+    32'd6, // 19: IOB10
+    32'd6, // 18: IOB9
+    32'd6, // 17: IOB8
+    32'd6, // 16: IOB7
+    32'd6, // 15: IOB6
+    32'd6, // 14: IOB5
+    32'd6, // 13: IOB4
+    32'd6, // 12: IOB3
+    32'd6, // 11: IOB2
+    32'd6, // 10: IOB1
+    32'd6, //  9: IOB0
+    32'd6, //  8: IOA8
+    32'd6, //  7: IOA7
+    32'd6, //  6: IOA6
+    32'd6, //  5: IOA5
+    32'd6, //  4: IOA4
+    32'd6, //  3: IOA3
+    32'd6, //  2: IOA2
+    32'd6, //  1: IOA1
+    32'd6  //  0: IOA0
+  };
+
+  // Offset of each MIO_OUTSEL index in p2s_t.mio_outsel_idx. Only valid for the pads muxed in
+  // the secondary partition. LSB corresponds to lowest index.
+  parameter logic [NMioPads-1:0][31:0] MioOutselIdxOffset = {
+    32'd0, // 46: IOR13
+    32'd0, // 45: IOR12
+    32'd0, // 44: IOR11
+    32'd0, // 43: IOR10
+    32'd0, // 42: IOR7
+    32'd0, // 41: IOR6
+    32'd0, // 40: IOR5
+    32'd0, // 39: IOR4
+    32'd0, // 38: IOR3
+    32'd0, // 37: IOR2
+    32'd0, // 36: IOR1
+    32'd0, // 35: IOR0
+    32'd0, // 34: IOC12
+    32'd0, // 33: IOC11
+    32'd0, // 32: IOC10
+    32'd0, // 31: IOC9
+    32'd0, // 30: IOC8
+    32'd0, // 29: IOC7
+    32'd0, // 28: IOC6
+    32'd0, // 27: IOC5
+    32'd0, // 26: IOC4
+    32'd0, // 25: IOC3
+    32'd0, // 24: IOC2
+    32'd0, // 23: IOC1
+    32'd0, // 22: IOC0
+    32'd0, // 21: IOB12
+    32'd0, // 20: IOB11
+    32'd0, // 19: IOB10
+    32'd0, // 18: IOB9
+    32'd0, // 17: IOB8
+    32'd0, // 16: IOB7
+    32'd0, // 15: IOB6
+    32'd0, // 14: IOB5
+    32'd0, // 13: IOB4
+    32'd0, // 12: IOB3
+    32'd0, // 11: IOB2
+    32'd0, // 10: IOB1
+    32'd0, //  9: IOB0
+    32'd0, //  8: IOA8
+    32'd0, //  7: IOA7
+    32'd0, //  6: IOA6
+    32'd0, //  5: IOA5
+    32'd0, //  4: IOA4
+    32'd0, //  3: IOA3
+    32'd0, //  2: IOA2
+    32'd0, //  1: IOA1
+    32'd0  //  0: IOA0
+  };
+
+  // Widths of the index vectors in p2s_t, at least 1.
+  parameter int P2sInselIdxWidth  = 1;
+  parameter int P2sOutselIdxWidth = 1;
+
+  // Conversion between select value and index at elaboration time. These functions loop over all
+  // select values, so they are only meant for constants.
+  parameter int SelValWidth  = (MioInselWidth > MioOutselWidth) ? MioInselWidth : MioOutselWidth;
+  parameter int SelMaskWidth = 2**SelValWidth;
+
+  // Index of a legal select value, which is the number of legal values below it.
+  // Illegal values must be filtered out by the caller.
+  function automatic int unsigned sel_encode(logic [SelMaskWidth-1:0] legal, int unsigned value);
+    sel_encode = 0;
+    for (int unsigned i = 0; i < SelMaskWidth; i++) begin
+      if (i < value && legal[i]) begin
+        sel_encode++;
+      end
+    end
+  endfunction
+
+  // Select value of an index.
+  // Returns dflt for indices beyond the number of legal values.
+  function automatic int unsigned sel_decode(logic [SelMaskWidth-1:0] legal, int unsigned idx,
+                                             int unsigned dflt);
+    int unsigned rank = 0;
+    sel_decode = dflt;
+    for (int unsigned i = 0; i < SelMaskWidth; i++) begin
+      if (legal[i]) begin
+        if (idx == rank) begin
+          sel_decode = i;
+        end
+        rank++;
+      end
+    end
+  endfunction
+
   // Type to define which partition handles the muxing of a MIO peripheral input.
   typedef enum logic [1:0] {
     MuxPartPrimary   = 2'b01,
@@ -420,6 +749,9 @@ package pinmux_pkg;
   typedef struct packed {
     logic [NMioPads-1:0] mio_in;
     logic [NDioPads-1:0] dio_to_periph;
+    // Selects of the muxes in the secondary partition, as indices into their legal values.
+    logic [P2sInselIdxWidth-1:0]  mio_periph_insel_idx;
+    logic [P2sOutselIdxWidth-1:0] mio_outsel_idx;
     pinmux_reg2hw_t reg2hw;
   } p2s_t;
 

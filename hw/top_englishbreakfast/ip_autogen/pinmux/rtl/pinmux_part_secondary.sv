@@ -42,26 +42,30 @@ module pinmux_part_secondary
   for (genvar k = 0; k < NMioPeriphIn; k++) begin : gen_mio_periph_in
     if (MioPeriphInselPartition[k] == MuxPartSecondary ||
         MioPeriphInselPartition[k] == MuxPartBoth) begin : gen_mio_in_mux
-      // This peripheral is handled by this pinmux partition. Apply the pinmux matrix and
-      // instantiate the mux. Illegal selections are masked to constant 0.
-      logic [AlignedMioInMuxSize-1:0] mio_mux_legal;
-      assign mio_mux_legal = mio_mux & AlignedMioInMuxSize'(MioPeriphInselLegal[k]);
+      // This peripheral is handled by this pinmux partition. Apply the pinmux matrix by only
+      // muxing the legal options, in the order of their index. Unused index values (beyond the
+      // number of legal options) select constant 0.
+      localparam logic [SelMaskWidth-1:0] Legal = SelMaskWidth'(MioPeriphInselLegal[k]);
+      localparam int unsigned IdxWidth = int'(MioPeriphInselIdxWidth[k]);
+      localparam int unsigned IdxOffset = int'(MioPeriphInselIdxOffset[k]);
+      logic [2**IdxWidth-1:0] mio_mux_legal;
+      for (genvar ii = 0; ii < 2**IdxWidth; ii++) begin : gen_legal
+        localparam int unsigned Src = sel_decode(Legal, ii, MioInselConst0);
+        assign mio_mux_legal[ii] = mio_mux[Src];
+      end
 
-      // The actual mux. Index using configured insel.
-      assign mio_to_periph_o[k] = mio_mux_legal[p2s_i.reg2hw.mio_periph_insel[k].q];
+      // The actual mux. Index using the configured insel index from the primary partition.
+      assign mio_to_periph_o[k] = mio_mux_legal[p2s_i.mio_periph_insel_idx[IdxOffset +: IdxWidth]];
     end else begin : gen_no_mio_in_mux
       // This peripheral is not managed by this partition. Its signal will not be used in this
       // domain. Tie it off here.
       assign mio_to_periph_o[k] = '0;
-
-      logic unused_mio_periph_insel;
-      assign unused_mio_periph_insel = ^p2s_i.reg2hw.mio_periph_insel[k];
     end
   end
 
   if (!AnyMioInMuxedInSecondary) begin : gen_no_mio_in_muxes
     logic unused_mio_mux_all;
-    assign unused_mio_mux_all = ^mio_mux;
+    assign unused_mio_mux_all = ^{mio_mux, p2s_i.mio_periph_insel_idx};
   end
 
   //////////////////////
@@ -80,28 +84,34 @@ module pinmux_part_secondary
 
   for (genvar k = 0; k < NMioPads; k++) begin : gen_mio_out
     if (!MioPadMuxedInPrimary[k]) begin : gen_mio_out_mux
-      // Apply the pinmux matrix. Illegal selections are masked implicitly to high-Z (data and
-      // enable are 0).
-      logic [AlignedMioOutMuxSize-1:0] periph_data_legal, periph_oe_legal;
-      assign periph_data_legal = periph_data & AlignedMioOutMuxSize'(MioOutselLegal[k]);
-      assign periph_oe_legal   = periph_oe   & AlignedMioOutMuxSize'(MioOutselLegal[k]);
+      // Apply the pinmux matrix by only muxing the legal options, in the order of their index.
+      // Unused index values (beyond the number of legal options) select high-Z.
+      localparam logic [SelMaskWidth-1:0] Legal = SelMaskWidth'(MioOutselLegal[k]);
+      localparam int unsigned IdxWidth = int'(MioOutselIdxWidth[k]);
+      localparam int unsigned IdxOffset = int'(MioOutselIdxOffset[k]);
+      logic [2**IdxWidth-1:0] periph_data_legal, periph_oe_legal;
+      for (genvar ii = 0; ii < 2**IdxWidth; ii++) begin : gen_legal
+        localparam int unsigned Src = sel_decode(Legal, ii, MioOutselHighZ);
+        assign periph_data_legal[ii] = periph_data[Src];
+        assign periph_oe_legal[ii]   = periph_oe[Src];
+      end
 
-      // Mux the peripheral source based on the configured index.
-      assign periph_data_muxed[k] = periph_data_legal[p2s_i.reg2hw.mio_outsel[k].q];
-      assign periph_oe_muxed[k]   = periph_oe_legal[p2s_i.reg2hw.mio_outsel[k].q];
+      // Mux the peripheral source based on the configured outsel index from the primary
+      // partition.
+      logic [IdxWidth-1:0] idx;
+      assign idx = p2s_i.mio_outsel_idx[IdxOffset +: IdxWidth];
+      assign periph_data_muxed[k] = periph_data_legal[idx];
+      assign periph_oe_muxed[k]   = periph_oe_legal[idx];
     end else begin : gen_no_mio_out_mux
       // This output is managed by the other partition, so we tie it off to default values.
       assign periph_data_muxed[k] = '0;
       assign periph_oe_muxed[k]   = '0;
-
-      logic unused_mio_outsel;
-      assign unused_mio_outsel = ^p2s_i.reg2hw.mio_outsel[k];
     end
   end
 
   if (!AnyMioPadMuxedInSecondary) begin : gen_no_mio_out_muxes
     logic unused_periph_out;
-    assign unused_periph_out = ^{periph_data, periph_oe};
+    assign unused_periph_out = ^{periph_data, periph_oe, p2s_i.mio_outsel_idx};
   end
 
   // Forward the raw inputs and result to the other partition.
@@ -122,8 +132,12 @@ module pinmux_part_secondary
   ///////////////////////////
   // Unused reg2hw signals //
   ///////////////////////////
+  // The INSEL and OUTSEL selects arrive as indices in p2s_i.*_idx. Their reg2hw fields only carry
+  // the CSR write data.
   logic unused_reg2hw;
   assign unused_reg2hw = ^{
+    p2s_i.reg2hw.mio_periph_insel,
+    p2s_i.reg2hw.mio_outsel,
     p2s_i.reg2hw.alert_test,
     p2s_i.reg2hw.mio_pad_attr,
     p2s_i.reg2hw.dio_pad_attr,

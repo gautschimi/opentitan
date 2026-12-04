@@ -60,6 +60,128 @@ package pinmux_pkg;
     8'hff  //  0: MIO0
   };
 
+  // Width of the MIO_PERIPH_INSEL and MIO_OUTSEL fields.
+  parameter int MioInselWidth  = $clog2(NMioPads + 2);
+  parameter int MioOutselWidth = $clog2(NMioPeriphOut + 3);
+
+  // Select values of the constant options used for unused index values.
+  parameter int unsigned MioInselConst0 = 0;
+  parameter int unsigned MioOutselHighZ = 2;
+
+  // Reset values of the MIO_PERIPH_INSEL CSRs. LSB corresponds to lowest index.
+  parameter logic [NMioPeriphIn-1:0][MioInselWidth-1:0] MioPeriphInselResval = {
+    4'd0, // 3: soc_proxy_soc_gpi[15]
+    4'd0, // 2: soc_proxy_soc_gpi[14]
+    4'd0, // 1: soc_proxy_soc_gpi[13]
+    4'd0  // 0: soc_proxy_soc_gpi[12]
+  };
+
+  // Reset values of the MIO_OUTSEL CSRs. LSB corresponds to lowest index.
+  parameter logic [NMioPads-1:0][MioOutselWidth-1:0] MioOutselResval = {
+    3'd2, // 11: MIO11
+    3'd2, // 10: MIO10
+    3'd2, //  9: MIO9
+    3'd2, //  8: MIO8
+    3'd2, //  7: MIO7
+    3'd2, //  6: MIO6
+    3'd2, //  5: MIO5
+    3'd2, //  4: MIO4
+    3'd2, //  3: MIO3
+    3'd2, //  2: MIO2
+    3'd2, //  1: MIO1
+    3'd2  //  0: MIO0
+  };
+
+  // The select CSRs are external and the primary partition only stores the legal values, as an
+  // index into the legal values of each select (bit positions set in MioPeriphInselLegal and
+  // MioOutselLegal, counted from the LSB). The selects muxed in the secondary partition are
+  // forwarded as these indices through p2s_t, packed into one vector each.
+  // Index width of each MIO_PERIPH_INSEL select. LSB corresponds to lowest index.
+  parameter logic [NMioPeriphIn-1:0][31:0] MioPeriphInselIdxWidth = {
+    32'd4, // 3: soc_proxy_soc_gpi[15]
+    32'd4, // 2: soc_proxy_soc_gpi[14]
+    32'd4, // 1: soc_proxy_soc_gpi[13]
+    32'd4  // 0: soc_proxy_soc_gpi[12]
+  };
+
+  // Offset of each MIO_PERIPH_INSEL index in p2s_t.mio_periph_insel_idx. Only valid for the
+  // peripheral inputs muxed in the secondary partition. LSB corresponds to lowest index.
+  parameter logic [NMioPeriphIn-1:0][31:0] MioPeriphInselIdxOffset = {
+    32'd0, // 3: soc_proxy_soc_gpi[15]
+    32'd0, // 2: soc_proxy_soc_gpi[14]
+    32'd0, // 1: soc_proxy_soc_gpi[13]
+    32'd0  // 0: soc_proxy_soc_gpi[12]
+  };
+
+  // Index width of each MIO_OUTSEL select. LSB corresponds to lowest index.
+  parameter logic [NMioPads-1:0][31:0] MioOutselIdxWidth = {
+    32'd3, // 11: MIO11
+    32'd3, // 10: MIO10
+    32'd3, //  9: MIO9
+    32'd3, //  8: MIO8
+    32'd3, //  7: MIO7
+    32'd3, //  6: MIO6
+    32'd3, //  5: MIO5
+    32'd3, //  4: MIO4
+    32'd3, //  3: MIO3
+    32'd3, //  2: MIO2
+    32'd3, //  1: MIO1
+    32'd3  //  0: MIO0
+  };
+
+  // Offset of each MIO_OUTSEL index in p2s_t.mio_outsel_idx. Only valid for the pads muxed in
+  // the secondary partition. LSB corresponds to lowest index.
+  parameter logic [NMioPads-1:0][31:0] MioOutselIdxOffset = {
+    32'd0, // 11: MIO11
+    32'd0, // 10: MIO10
+    32'd0, //  9: MIO9
+    32'd0, //  8: MIO8
+    32'd0, //  7: MIO7
+    32'd0, //  6: MIO6
+    32'd0, //  5: MIO5
+    32'd0, //  4: MIO4
+    32'd0, //  3: MIO3
+    32'd0, //  2: MIO2
+    32'd0, //  1: MIO1
+    32'd0  //  0: MIO0
+  };
+
+  // Widths of the index vectors in p2s_t, at least 1.
+  parameter int P2sInselIdxWidth  = 1;
+  parameter int P2sOutselIdxWidth = 1;
+
+  // Conversion between select value and index at elaboration time. These functions loop over all
+  // select values, so they are only meant for constants.
+  parameter int SelValWidth  = (MioInselWidth > MioOutselWidth) ? MioInselWidth : MioOutselWidth;
+  parameter int SelMaskWidth = 2**SelValWidth;
+
+  // Index of a legal select value, which is the number of legal values below it.
+  // Illegal values must be filtered out by the caller.
+  function automatic int unsigned sel_encode(logic [SelMaskWidth-1:0] legal, int unsigned value);
+    sel_encode = 0;
+    for (int unsigned i = 0; i < SelMaskWidth; i++) begin
+      if (i < value && legal[i]) begin
+        sel_encode++;
+      end
+    end
+  endfunction
+
+  // Select value of an index.
+  // Returns dflt for indices beyond the number of legal values.
+  function automatic int unsigned sel_decode(logic [SelMaskWidth-1:0] legal, int unsigned idx,
+                                             int unsigned dflt);
+    int unsigned rank = 0;
+    sel_decode = dflt;
+    for (int unsigned i = 0; i < SelMaskWidth; i++) begin
+      if (legal[i]) begin
+        if (idx == rank) begin
+          sel_decode = i;
+        end
+        rank++;
+      end
+    end
+  endfunction
+
   // Type to define which partition handles the muxing of a MIO peripheral input.
   typedef enum logic [1:0] {
     MuxPartPrimary   = 2'b01,
@@ -311,6 +433,9 @@ package pinmux_pkg;
   typedef struct packed {
     logic [NMioPads-1:0] mio_in;
     logic [NDioPads-1:0] dio_to_periph;
+    // Selects of the muxes in the secondary partition, as indices into their legal values.
+    logic [P2sInselIdxWidth-1:0]  mio_periph_insel_idx;
+    logic [P2sOutselIdxWidth-1:0] mio_outsel_idx;
     pinmux_reg2hw_t reg2hw;
   } p2s_t;
 

@@ -330,56 +330,44 @@ set_false_path -from [get_clocks clk_usb_48] -to [get_pins ${u_ast_primary}/u_us
 # software may still select others.
 #   I3C0: SCL = IOB11 (insel 34), SDA = IOB12 (insel 35)
 #   I3C1: SCL = IOB9  (insel 32), SDA = IOB10 (insel 33)
-set i3c0_scl_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_82/q_reg
-set i3c0_sda_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_83/q_reg
-set i3c1_scl_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_84/q_reg
-set i3c1_sda_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_85/q_reg
-
-# insel 34 = 6'b100010
-set_case_analysis 1 [get_pins [list ${i3c0_scl_insel}\[1\]/Q ${i3c0_scl_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c0_scl_insel}\[0\]/Q ${i3c0_scl_insel}\[2\]/Q \
-    ${i3c0_scl_insel}\[3\]/Q ${i3c0_scl_insel}\[4\]/Q]]
-# insel 35 = 6'b100011
-set_case_analysis 1 [get_pins [list ${i3c0_sda_insel}\[0\]/Q ${i3c0_sda_insel}\[1\]/Q \
-    ${i3c0_sda_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c0_sda_insel}\[2\]/Q ${i3c0_sda_insel}\[3\]/Q \
-    ${i3c0_sda_insel}\[4\]/Q]]
-# insel 32 = 6'b100000
-set_case_analysis 1 [get_pins [list ${i3c1_scl_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c1_scl_insel}\[0\]/Q ${i3c1_scl_insel}\[1\]/Q \
-    ${i3c1_scl_insel}\[2\]/Q ${i3c1_scl_insel}\[3\]/Q ${i3c1_scl_insel}\[4\]/Q]]
-# insel 33 = 6'b100001
-set_case_analysis 1 [get_pins [list ${i3c1_sda_insel}\[0\]/Q ${i3c1_sda_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c1_sda_insel}\[1\]/Q ${i3c1_sda_insel}\[2\]/Q \
-    ${i3c1_sda_insel}\[3\]/Q ${i3c1_sda_insel}\[4\]/Q]]
-
 # The Target Reset Detectors are clocked by SCL and SDA too, through their own
 # pinmux inputs. Pin these to the same pads as the inputs of their I3C instance.
-set i3c0_rstdet_scl_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_96/q_reg
-set i3c0_rstdet_sda_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_97/q_reg
-set i3c1_rstdet_scl_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_98/q_reg
-set i3c1_rstdet_sda_insel ${u_pinmux_part_primary}/u_reg/u_mio_periph_insel_99/q_reg
+# The pinmux only stores the index of each input select among its legal values
+# (MioPeriphInselLegal in pinmux_pkg.sv, counted from the LSB), so the flops
+# below hold that index and not the CSR value. These indices change if the
+# legal pads of these inputs change in top_earlgrey.hjson.
+#   I3C0 SCL, rstdet SCL: legal 0, 1, IOA8, IOB11, IOR12 -> IOB11 = index 3
+#   I3C0 SDA, rstdet SDA: legal 0, 1, IOA7, IOB12, IOR13 -> IOB12 = index 3
+#   I3C1 SCL, rstdet SCL: legal 0, 1, IOB9, IOB11, IOR10 -> IOB9  = index 2
+#   I3C1 SDA, rstdet SDA: legal 0, 1, IOB10, IOB12, IOR11 -> IOB10 = index 2
+set insel ${u_pinmux_part_primary}/gen_mio_periph_insel
+set i3c0_scl_insel        ${insel}\[82\].idx_q_reg
+set i3c0_sda_insel        ${insel}\[83\].idx_q_reg
+set i3c1_scl_insel        ${insel}\[84\].idx_q_reg
+set i3c1_sda_insel        ${insel}\[85\].idx_q_reg
+set i3c0_rstdet_scl_insel ${insel}\[96\].idx_q_reg
+set i3c0_rstdet_sda_insel ${insel}\[97\].idx_q_reg
+set i3c1_rstdet_scl_insel ${insel}\[98\].idx_q_reg
+set i3c1_rstdet_sda_insel ${insel}\[99\].idx_q_reg
 
-# insel 34 = 6'b100010
-set_case_analysis 1 [get_pins [list ${i3c0_rstdet_scl_insel}\[1\]/Q \
-    ${i3c0_rstdet_scl_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c0_rstdet_scl_insel}\[0\]/Q ${i3c0_rstdet_scl_insel}\[2\]/Q \
-    ${i3c0_rstdet_scl_insel}\[3\]/Q ${i3c0_rstdet_scl_insel}\[4\]/Q]]
-# insel 35 = 6'b100011
-set_case_analysis 1 [get_pins [list ${i3c0_rstdet_sda_insel}\[0\]/Q ${i3c0_rstdet_sda_insel}\[1\]/Q \
-    ${i3c0_rstdet_sda_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c0_rstdet_sda_insel}\[2\]/Q ${i3c0_rstdet_sda_insel}\[3\]/Q \
-    ${i3c0_rstdet_sda_insel}\[4\]/Q]]
-# insel 32 = 6'b100000
-set_case_analysis 1 [get_pins [list ${i3c1_rstdet_scl_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c1_rstdet_scl_insel}\[0\]/Q ${i3c1_rstdet_scl_insel}\[1\]/Q \
-    ${i3c1_rstdet_scl_insel}\[2\]/Q ${i3c1_rstdet_scl_insel}\[3\]/Q \
-    ${i3c1_rstdet_scl_insel}\[4\]/Q]]
-# insel 33 = 6'b100001
-set_case_analysis 1 [get_pins [list ${i3c1_rstdet_sda_insel}\[0\]/Q \
-    ${i3c1_rstdet_sda_insel}\[5\]/Q]]
-set_case_analysis 0 [get_pins [list ${i3c1_rstdet_sda_insel}\[1\]/Q ${i3c1_rstdet_sda_insel}\[2\]/Q \
-    ${i3c1_rstdet_sda_insel}\[3\]/Q ${i3c1_rstdet_sda_insel}\[4\]/Q]]
+# index 3 = 3'b011
+set_case_analysis 1 [get_pins [list \
+    ${i3c0_scl_insel}\[0\]/Q ${i3c0_scl_insel}\[1\]/Q \
+    ${i3c0_sda_insel}\[0\]/Q ${i3c0_sda_insel}\[1\]/Q \
+    ${i3c0_rstdet_scl_insel}\[0\]/Q ${i3c0_rstdet_scl_insel}\[1\]/Q \
+    ${i3c0_rstdet_sda_insel}\[0\]/Q ${i3c0_rstdet_sda_insel}\[1\]/Q]]
+set_case_analysis 0 [get_pins [list \
+    ${i3c0_scl_insel}\[2\]/Q ${i3c0_sda_insel}\[2\]/Q \
+    ${i3c0_rstdet_scl_insel}\[2\]/Q ${i3c0_rstdet_sda_insel}\[2\]/Q]]
+# index 2 = 3'b010
+set_case_analysis 1 [get_pins [list \
+    ${i3c1_scl_insel}\[1\]/Q ${i3c1_sda_insel}\[1\]/Q \
+    ${i3c1_rstdet_scl_insel}\[1\]/Q ${i3c1_rstdet_sda_insel}\[1\]/Q]]
+set_case_analysis 0 [get_pins [list \
+    ${i3c1_scl_insel}\[0\]/Q ${i3c1_scl_insel}\[2\]/Q \
+    ${i3c1_sda_insel}\[0\]/Q ${i3c1_sda_insel}\[2\]/Q \
+    ${i3c1_rstdet_scl_insel}\[0\]/Q ${i3c1_rstdet_scl_insel}\[2\]/Q \
+    ${i3c1_rstdet_sda_insel}\[0\]/Q ${i3c1_rstdet_sda_insel}\[2\]/Q]]
 
 # Also fix the input inversion pad attribute of these pads (MIO pads 30 to 33) to off.
 # Otherwise, the XOR in the pad wrapper is non-unate, potentially leading Vivado to

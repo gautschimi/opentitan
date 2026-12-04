@@ -109,8 +109,8 @@ static const pinmux_input_t kInputUsbdevSense = {
  * insel).
  */
 void pinmux_configure_input(uint32_t periph, uint32_t insel) {
-  // An illegal insel value will still be written but the pinmux will set the
-  // input to a static 0.
+  // The pinmux ignores the write of an insel value that is not legal for this
+  // peripheral input and keeps the previous selection.
   abs_mmio_write32(
       kBase + PINMUX_MIO_PERIPH_INSEL_0_REG_OFFSET + periph * sizeof(uint32_t),
       insel);

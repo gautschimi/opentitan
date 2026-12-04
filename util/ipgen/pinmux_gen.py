@@ -203,6 +203,47 @@ def mio_outsel_resvals(n_mio_pads: int, mio_periph_outs: List[Dict]) -> List[int
     return resvals
 
 
+def sel_idx_width(mask: int) -> int:
+    """Width of the index into the legal values of a select with the given legality bitmask."""
+    return max((bin(mask).count("1") - 1).bit_length(), 1)
+
+
+def _sel_idx_layout(names: List[str], masks: List[int],
+                    in_secondary: List[bool]) -> Tuple[List[Tuple[str, int, int]], int]:
+    """Returns the (name, index width, p2s offset) of each select and the total p2s width.
+
+    The p2s vector only carries the indices of the selects muxed in the secondary partition. The
+    offset of the other selects is unused. The total width is at least 1 to avoid a zero-width
+    vector.
+    """
+    layout = []
+    offset = 0
+    for name, mask, secondary in zip(names, masks, in_secondary):
+        width = sel_idx_width(mask)
+        layout.append((name, width, offset))
+        if secondary:
+            offset += width
+    return layout, max(offset, 1)
+
+
+def mio_insel_idx_layout(n_mio_pads: int,
+                         mio_periph_ins: List[Dict]) -> Tuple[List[Tuple[str, int, int]], int]:
+    """Index layout of the MIO_PERIPH_INSEL selects, see _sel_idx_layout()."""
+    masks = [mask for _, mask in mio_insel_legal(n_mio_pads, mio_periph_ins)]
+    in_secondary = [periph["partition"] in (PART_SECONDARY, PART_BOTH)
+                    for periph in mio_periph_ins]
+    return _sel_idx_layout([periph["name"] for periph in mio_periph_ins], masks, in_secondary)
+
+
+def mio_outsel_idx_layout(mio_pad_names: List[str],
+                          mio_periph_outs: List[Dict]) -> Tuple[List[Tuple[str, int, int]], int]:
+    """Index layout of the MIO_OUTSEL selects, see _sel_idx_layout()."""
+    masks = [mask for _, mask in mio_outsel_legal(mio_pad_names, mio_periph_outs)]
+    in_secondary = [not in_primary for _, in_primary in
+                    mio_pad_muxed_in_primary(mio_pad_names, mio_periph_outs)]
+    return _sel_idx_layout(mio_pad_names, masks, in_secondary)
+
+
 def mio_periph_in_partition(mio_periph_ins: List[Dict]) -> List[Tuple[str, str]]:
     """Returns (name, muxing_partition_e literal) for each MIO peripheral input."""
     return [(periph["name"], PARTITIONS_TO_RTL[periph["partition"]]) for periph in mio_periph_ins]
