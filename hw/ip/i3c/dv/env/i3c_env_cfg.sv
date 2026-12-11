@@ -16,6 +16,18 @@ class i3c_env_cfg extends cip_base_env_cfg #(.RAL_T(i3c_reg_block));
   // Writes to the message buffer memory.
   virtual i3c_buf_mon_if buf_mon_vif;
 
+  // A second instance of the I3C block on the bus, which the directed tests use as the Controller
+  // that talks to the Target of the DUT.
+  // The tb instantiates it only in the `I3C_PEER` build mode.
+`ifdef I3C_PEER
+  bit has_peer = 1'b1;
+`else
+  bit has_peer = 1'b0;
+`endif
+
+  // Configuration of the TL-UL host agent of the peer.
+  tl_agent_cfg m_peer_tl_agent_cfg;
+
   // Enable the board-level pull-ups on SDA and SCL.
   //
   // The DUT controls its own pull-ups and high-keepers on the bus. If a test disables all of them
@@ -41,6 +53,11 @@ class i3c_env_cfg extends cip_base_env_cfg #(.RAL_T(i3c_reg_block));
     super.initialize(inherit_ral_models);
 
     void'($value$plusargs("en_board_pullup=%0b", en_board_pullup));
+
+    if (has_peer) begin
+      m_peer_tl_agent_cfg = tl_agent_cfg::type_id::create("m_peer_tl_agent_cfg");
+      m_peer_tl_agent_cfg.if_mode = dv_utils_pkg::Host;
+    end
 
     num_interrupts = ral.intr_state.get_n_used_bits();
     `DV_CHECK_EQ_FATAL(num_interrupts, NumI3cIntr)

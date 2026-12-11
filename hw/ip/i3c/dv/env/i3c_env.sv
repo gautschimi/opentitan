@@ -10,10 +10,18 @@ class i3c_env extends cip_base_env #(
   );
   `uvm_component_utils(i3c_env)
 
+  // TL-UL host agent of the peer, which has no RAL model and no scoreboard.
+  tl_agent m_peer_tl_agent;
+
   `uvm_component_new
 
   function void build_phase(uvm_phase phase);
     super.build_phase(phase);
+
+    if (cfg.has_peer) begin
+      m_peer_tl_agent = tl_agent::type_id::create("m_peer_tl_agent", this);
+      uvm_config_db#(tl_agent_cfg)::set(this, "m_peer_tl_agent*", "cfg", cfg.m_peer_tl_agent_cfg);
+    end
 
     if (!uvm_config_db#(virtual clk_rst_if)::get(this, "", "clk_aon_rst_vif",
                                                  cfg.clk_aon_rst_vif)) begin
@@ -35,6 +43,11 @@ class i3c_env extends cip_base_env #(
                                                      cfg.buf_mon_vif)) begin
       `uvm_fatal(`gfn, "Failed to get buf_mon_vif from uvm_config_db")
     end
+  endfunction
+
+  function void connect_phase(uvm_phase phase);
+    super.connect_phase(phase);
+    if (cfg.has_peer) virtual_sequencer.peer_tl_sequencer_h = m_peer_tl_agent.sequencer;
   endfunction
 
 endclass

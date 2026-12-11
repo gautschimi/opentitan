@@ -43,4 +43,231 @@
   // Default UVM test and seq class name.
   uvm_test: i3c_base_test
   uvm_test_seq: i3c_base_vseq
+
+  // The tests that need a second instance of the block on the bus, the peer, build it with this
+  // build mode.
+  build_modes: [
+    {
+      name: i3c_peer
+      build_opts: ["+define+I3C_PEER"]
+    }
+  ]
+
+  // The tests that use the Controller and the Target of the DUT on its own bus enable this run
+  // mode, which turns off an assertion that does not hold for them (see tb.sv).
+  run_modes: [
+    {
+      name: i3c_loopback
+      run_opts: ["+i3c_loopback=1"]
+    }
+  ]
+
+  // List of test specifications.
+  tests: [
+    {
+      name: i3c_sdr_write
+      uvm_test_seq: i3c_priv_write_vseq
+      build_mode: i3c_peer
+    }
+    {
+      name: i3c_hdr_ddr_write
+      uvm_test_seq: i3c_priv_write_vseq
+      build_mode: i3c_peer
+      run_opts: ["+hdr_ddr=1"]
+    }
+    {
+      name: i3c_sdr_read
+      uvm_test_seq: i3c_priv_read_vseq
+      build_mode: i3c_peer
+    }
+    {
+      name: i3c_hdr_ddr_read
+      uvm_test_seq: i3c_priv_read_vseq
+      build_mode: i3c_peer
+      run_opts: ["+hdr_ddr=1"]
+    }
+    {
+      name: i3c_setaasa
+      uvm_test_seq: i3c_addr_assign_vseq
+      build_mode: i3c_peer
+    }
+    {
+      name: i3c_setdasa
+      uvm_test_seq: i3c_addr_assign_vseq
+      build_mode: i3c_peer
+      run_opts: ["+setdasa=1"]
+    }
+    {
+      name: i3c_getbcr
+      uvm_test_seq: i3c_get_ccc_vseq
+      build_mode: i3c_peer
+    }
+    {
+      name: i3c_getdaa_info
+      uvm_test_seq: i3c_get_ccc_vseq
+      build_mode: i3c_peer
+      run_opts: ["+daa_info=1"]
+    }
+    {
+      name: i3c_ibi
+      uvm_test_seq: i3c_ibi_vseq
+      build_mode: i3c_peer
+    }
+    {
+      name: i3c_hot_join
+      uvm_test_seq: i3c_ibi_vseq
+      build_mode: i3c_peer
+      run_opts: ["+hot_join=1"]
+    }
+    {
+      name: i3c_sdr_speeds
+      uvm_test_seq: i3c_peer_misc_vseq
+      build_mode: i3c_peer
+      run_opts: ["+peer_misc=slow"]
+    }
+    {
+      name: i3c_targ_reset
+      uvm_test_seq: i3c_peer_misc_vseq
+      build_mode: i3c_peer
+      run_opts: ["+peer_misc=targ_reset"]
+    }
+    {
+      name: i3c_ctrl_abort
+      uvm_test_seq: i3c_peer_misc_vseq
+      build_mode: i3c_peer
+      run_opts: ["+peer_misc=ctrl_abt"]
+    }
+    {
+      name: i3c_prn_autocmd
+      uvm_test_seq: i3c_peer_misc_vseq
+      build_mode: i3c_peer
+      run_opts: ["+peer_misc=prn_autocmd"]
+    }
+    {
+      name: i3c_addr_blocking
+      uvm_test_seq: i3c_addr_blocking_vseq
+      en_run_modes: ["i3c_loopback"]
+    }
+    {
+      name: i3c_crc5_hdr_ddr_write
+      uvm_test_seq: i3c_crc5_vseq
+      en_run_modes: ["i3c_loopback"]
+    }
+    {
+      name: i3c_crc5_hdr_ddr_read
+      uvm_test_seq: i3c_crc5_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+crc5_read=1"]
+    }
+    {
+      name: i3c_group_addr
+      uvm_test_seq: i3c_group_addr_vseq
+      en_run_modes: ["i3c_loopback"]
+    }
+    {
+      name: i3c_dual_phase
+      uvm_test_seq: i3c_dual_phase_vseq
+      en_run_modes: ["i3c_loopback"]
+    }
+    {
+      name: i3c_nack_retry
+      uvm_test_seq: i3c_nack_vseq
+      en_run_modes: ["i3c_loopback"]
+    }
+    {
+      name: i3c_addr_scan
+      uvm_test_seq: i3c_nack_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+scan=1"]
+    }
+    {
+      name: i3c_stream
+      uvm_test_seq: i3c_stream_vseq
+      en_run_modes: ["i3c_loopback"]
+    }
+    {
+      name: i3c_rstact
+      uvm_test_seq: i3c_targ_ccc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+ccc=rstact"]
+    }
+    {
+      name: i3c_endisec
+      uvm_test_seq: i3c_targ_ccc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+ccc=endisec"]
+    }
+    {
+      name: i3c_mxl
+      uvm_test_seq: i3c_targ_ccc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+ccc=mxl"]
+    }
+    {
+      name: i3c_targ_disable
+      uvm_test_seq: i3c_targ_misc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+targ_misc=disable"]
+    }
+    {
+      name: i3c_targ_ext_info
+      uvm_test_seq: i3c_targ_misc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+targ_misc=ext_info"]
+    }
+    {
+      name: i3c_targ_data_sink
+      uvm_test_seq: i3c_targ_misc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+targ_misc=data_sink"]
+    }
+    {
+      name: i3c_targ_async_evt
+      uvm_test_seq: i3c_targ_misc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+targ_misc=async_evt"]
+    }
+    {
+      name: i3c_hj_passive
+      uvm_test_seq: i3c_targ_misc_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+targ_misc=hj_passive"]
+    }
+    {
+      name: i3c_dir_drive
+      uvm_test_seq: i3c_regs_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+regs_test=dir_drive"]
+    }
+    {
+      name: i3c_soft_resets
+      uvm_test_seq: i3c_regs_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+regs_test=soft_rsts"]
+    }
+    {
+      name: i3c_dat_dct
+      uvm_test_seq: i3c_regs_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+regs_test=dxt"]
+    }
+    {
+      name: i3c_extcaps
+      uvm_test_seq: i3c_regs_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+regs_test=extcaps"]
+    }
+    {
+      name: i3c_queue_ports
+      uvm_test_seq: i3c_regs_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+regs_test=buffers"]
+    }
+    {
+      name: i3c_buffer_paging
+      uvm_test_seq: i3c_regs_vseq
+      en_run_modes: ["i3c_loopback"]
+      run_opts: ["+regs_test=swbuf"]
+    }
+  ]
 }

@@ -34,6 +34,9 @@ package i3c_env_pkg;
   // Frequency of the AON clock, which clocks the reset detector registers.
   parameter uint AonClkFreqKhz = 200;
 
+  // The DUT has no Target extension hardware, as in Earl Grey (the default of i3c_part_primary).
+  parameter bit TargetExt = 1'b0;
+
   // types
   typedef enum int {
     IntrHci  = 0,

@@ -8,7 +8,8 @@
 * [Design & verification stage](../../../README.md)
   * [HW development stages](../../../../doc/project_governance/development_stages.md)
 
-The testbench currently runs the common CSR, memory, TL-UL access, interrupt, alert and security countermeasure tests.
+The testbench runs the common CSR, memory, TL-UL access, interrupt, alert and security countermeasure tests.
+It also runs directed tests ported from the pre-DV test bench, in which the Controller and the Target of the block check each other (see [Directed tests](#directed-tests)).
 It has no I3C bus agent yet, and the scoreboard does not model the I3C functionality.
 
 ## Design features
@@ -26,8 +27,12 @@ See the [I3C HWIP technical specification](../README.md).
   * The pull-ups (`ctrl_scl_pu_en_o`, `cio_ctrl_sda_pu_en_o`) and high-keepers (`scl_hk_en_o`, `sda_hk_en_o`) of the DUT act on the bus, and a [pins interface](../../../dv/sv/common_ifs/README.md) observes their enables.
   * Board-level pull-ups, a weak [pins interface](../../../dv/sv/common_ifs/README.md), keep the bus at a defined level when the DUT disables all of its pull-ups and high-keepers.
     They are enabled by default, because the common CSR tests write random values to `PHY_CONFIG`; a test about I/O correctness disables them with `+en_board_pullup=0`.
+* An instance of `i3c_part_secondary`, the Target Reset detector of the always-on domain, as in Earl Grey.
+* With the `I3C_PEER` define, a second instance of the block, the peer, with its own Target Reset detector and TileLink host interface.
+  It drives the same bus with the same strengths as the DUT.
+  It is only built for the tests that need it, so that the common tests, e.g. the security countermeasure tests, see only the DUT.
 
-The other inputs are tied off as in Earl Grey: there is no Target Reset detector, RACL is disabled, and the RAM configuration and DFT inputs take their default values.
+The other inputs are tied off as in Earl Grey: RACL is disabled, and the RAM configuration and DFT inputs take their default values.
 
 ### UVM RAL model
 The RAL model is created with the [`ralgen`](../../../dv/tools/ralgen/README.md) FuseSoC generator from `hw/ip/i3c/data/i3c.hjson`.
@@ -53,6 +58,17 @@ The memory windows are handled as follows:
 * `BUFFER` gets the generic `mem_walk`.
   As the queues store their data in the message buffer, the hardware also writes to it, e.g. when data enters a queue through a queue port or on an Asynchronous Event.
   An interface in the testbench observes the writes to the message buffer memory, and the scoreboard does not check message buffer words that the hardware has written since the last software write.
+
+### Directed tests
+The directed tests are ported from the scripts of the pre-DV test bench (`hw/ip/i3c/pre_dv/tb`).
+They extend `i3c_directed_base_vseq`, which addresses registers, queue ports and windows by their names in `i3c.hjson`.
+Each test programs the Controller and the Target as software does, starts transfers on the bus and checks the results through the registers of both sides.
+* The tests that need one device use the Controller and the Target of the DUT on its own bus.
+  They enable the `i3c_loopback` run mode, which turns off `NoConcurrentSdaEn_A` (see `tb.sv`).
+* The tests that need two devices use the peer as the Controller and the DUT as the Target.
+  They use the `i3c_peer` build mode.
+
+As nothing decodes the bus independently of the block, these tests do not replace the agent-based testpoints of the testplan.
 
 ## Building and running tests
 The [dvsim](https://github.com/lowRISC/dvsim) tool is used for building and running our tests and regressions.

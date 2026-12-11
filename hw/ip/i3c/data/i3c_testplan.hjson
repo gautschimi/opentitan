@@ -26,6 +26,42 @@
                      "i3c_sec_cm_testplan.hjson"]
   testpoints: [
     //-----------------------------------------------
+    // Directed loopback tests
+    //-----------------------------------------------
+    {
+      name: directed_loopback
+      desc: '''
+            Directed tests ported from the scripts of the pre-DV test bench (hw/ip/i3c/pre_dv/tb).
+
+            Stimulus:
+              - Program the Controller and the Target through their registers, as software does,
+                and start transfers, CCCs and IBIs on the I3C bus.
+              - The tests that need one device use the Controller and the Target of the DUT on
+                its own bus.
+              - The tests that need two devices use a second instance of the block, the peer, as
+                the Controller and the DUT as the Target.
+                They are built with the `i3c_peer` build mode.
+
+            Checking:
+              - The Controller and the Target check each other through their registers, queue
+                ports and the message buffer, with the expected values of the pre-DV scripts.
+              - There is no I3C bus agent, so nothing decodes the bus independently of the
+                block.
+
+            These tests do not satisfy the testpoints below, which need the I3C agents.
+            '''
+      stage: V2
+      tests: ["i3c_sdr_write", "i3c_hdr_ddr_write", "i3c_sdr_read", "i3c_hdr_ddr_read",
+              "i3c_setaasa", "i3c_setdasa", "i3c_getbcr", "i3c_getdaa_info", "i3c_ibi",
+              "i3c_hot_join", "i3c_sdr_speeds", "i3c_targ_reset", "i3c_ctrl_abort",
+              "i3c_prn_autocmd", "i3c_addr_blocking", "i3c_crc5_hdr_ddr_write",
+              "i3c_crc5_hdr_ddr_read", "i3c_group_addr", "i3c_dual_phase", "i3c_nack_retry",
+              "i3c_addr_scan", "i3c_stream", "i3c_rstact", "i3c_endisec", "i3c_mxl",
+              "i3c_targ_disable", "i3c_targ_ext_info", "i3c_targ_data_sink",
+              "i3c_targ_async_evt", "i3c_hj_passive", "i3c_dir_drive", "i3c_soft_resets",
+              "i3c_dat_dct", "i3c_extcaps", "i3c_queue_ports", "i3c_buffer_paging"]
+    }
+    //-----------------------------------------------
     // Smoke tests
     //-----------------------------------------------
     {

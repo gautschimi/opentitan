@@ -22,6 +22,22 @@ filesets:
       - seq_lib/i3c_base_vseq.sv: {is_include_file: true}
       - seq_lib/i3c_csr_mem_walk_seq.sv: {is_include_file: true}
       - seq_lib/i3c_common_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_directed_base_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_priv_write_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_priv_read_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_addr_blocking_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_crc5_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_group_addr_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_dual_phase_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_nack_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_stream_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_targ_ccc_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_targ_misc_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_regs_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_addr_assign_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_get_ccc_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_ibi_vseq.sv: {is_include_file: true}
+      - seq_lib/i3c_peer_misc_vseq.sv: {is_include_file: true}
     file_type: systemVerilogSource
 
 generate:
