@@ -33,12 +33,15 @@ class spi_host_tx_rx_vseq extends spi_host_base_vseq;
 
     num_wr = 0;
     num_rd = 0;
+    spi_host_txn_sent = 0;
     for (int n = 0; n < num_transactions; n++) begin
       generate_transaction();
       send_trans(transaction, wait_ready);
       if (wait_ready)
         wait_ready_for_command();
     end
+    // Let a body that waits for reads go on when the transactions had none.
+    spi_host_txn_sent = 1;
   endtask
 
   // Read CSR.RXFIFO until spi_host is inactive and the fifo is empty.
